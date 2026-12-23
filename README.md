@@ -1,109 +1,121 @@
-# OpenFEA Studio - Çevrimdışı (Offline) Sonlu Elemanlar Mukavemet Analiz Programı
+OpenFEA Studio - Offline Finite Element Structural Analysis Software
 
-**OpenFEA Studio**, Windows ortamında tamamen **çevrimdışı (offline)** çalışan, STEP (.step / .stp) CAD modellerini içe aktaran, Gmsh motoru ile B-Rep yüzey kimliklerini koruyarak yüksek kaliteli 3B katı ve kabuk mesh üreten, kendi geliştirdiğimiz yüksek başarımlı lineer elastik FEM çözücüsü ile statik mukavemet analizlerini çözen, çok katmanlı yakınsama ve gerilme tekilliği tespiti yapabilen profesyonel bir masaüstü mühendislik yazılımıdır.
+OpenFEA Studio is a professional desktop engineering application that operates entirely offline in a Windows environment, imports STEP (.step / .stp) CAD models, generates high-quality 3D solid and shell meshes using the Gmsh engine while preserving B-Rep face identities, performs static structural analyses using our in-house high-performance linear elastic FEM solver, and provides multi-level convergence analysis and stress singularity detection.
 
-Nihai ürün PyInstaller ile derlenmiş, çift tıklamayla çalışan bağımsız bir Windows dağıtımıdır (`OpenFEA.exe`).
+The final product is a standalone Windows distribution compiled with PyInstaller, launched by double-clicking the executable (OpenFEA.exe).
 
----
+1. Core Capabilities and Engineering Features
+1.1. CAD Geometry Import and 3D Face Selection
+B-Rep Identity Preservation: The OpenCASCADE kernel-based STEP reader maps all B-Rep faces in the model using persistent integer identifiers.
+Interactive 3D Selection (Picking): Users can directly select support (constraint) and load faces by clicking on them in the 3D viewport. Selected faces are dynamically highlighted in yellow/orange.
+Geometry Information: The model's X, Y, and Z dimensions, surface areas, centroids, and surface normal vectors are automatically listed.
+1.2. Finite Element Mesh Generation and Quality Reporting
 
-## 1. Temel Yetenekler ve Mühendislik Özellikleri
+Element Types:
 
-### 1.1. CAD Geometri İçe Aktarma ve 3B Yüzey Seçimi
-- **B-Rep Kimlik Koruması**: OpenCASCADE kernel tabanlı STEP okuyucu, modeldeki tüm B-Rep yüzeylerini (faces) kalıcı tamsayı etiketleriyle haritalar.
-- **3B İnteraktif Seçim (Picking)**: Kullanıcı 3B ekranda yüzeylere tıklayarak doğrudan mesnet (sabitleme) ve yük yüzeylerini seçebilir. Seçili yüzeyler sarı/turuncu renkle dinamik olarak vurgulanır.
-- **Geometri Bilgileri**: Modelin X, Y, Z boyutları, yüzey alanları, ağırlık merkezleri ve yüzey normal vektörleri otomatik listelenir.
+Tetra10 (10-Node Quadratic Tetrahedron): Full 4-point Gaussian integration, free from shear locking, with high bending accuracy.
+Tetra4 (4-Node Linear Tetrahedron): 1 Gauss integration point, suitable for fast preliminary analysis.
+Hex8 (8-Node Hexahedron): Isoparametric solid element with $2 \times 2 \times 2 = 8$ Gauss integration points.
+Shell (Shell Tri3 / Quad4): Plate/shell analysis using surface bodies or user-defined thickness input.
 
-### 1.2. Sonlu Elemanlar Ağı (Mesh) ve Kalite Raporlama
-- **Eleman Tipleri**:
-  - **Tetra10 (10 Düğümlü Kuadratik Tetrahedron)**: 4 noktalı tam Gauss integrasyonu, kesme kilitlenmesi yaşamaz, yüksek eğilme hassasiyeti.
-  - **Tetra4 (4 Düğümlü Lineer Tetrahedron)**: 1 Gauss noktası, hızlı ön analiz.
-  - **Hex8 (8 Düğümlü Hekzahedron)**: $2 \times 2 \times 2 = 8$ Gauss noktası ile izoparametrik katı eleman.
-  - **Kabuk (Shell Tri3 / Quad4)**: Yüzey gövdeleri veya kalınlık girdisiyle plaka/kabuk analizi.
-- **Detay Seviyeleri**: Kaba, Orta, İnce, Çok İnce hazır şablonları ve Özel (min/max boyut, eğrilik inceltmesi) parametreleri.
-- **Mesh Kalite Metrikleri**:
-  - Düğüm ve eleman sayıları
-  - **SICN (Signed Inverted Condition Number)**: [-1, 1] aralığında eleman bozulma metriği
-  - **En-Boy Oranı (Aspect Ratio)**
-  - Kalite durumu rozeti ("Mükemmel", "İyi", "Kabul Edilebilir", "Kötü") ve bozuk eleman uyarısı.
-- **Dondurmayan Arayüz**: Mesh üretimi arka plan iş parçacığında (`QThread`) ilerleme çubuğu ve iptal desteğiyle çalışır.
+Mesh Refinement Levels: Coarse, Medium, Fine, Very Fine presets, and Custom parameters (minimum/maximum element size, curvature-based refinement).
 
-### 1.3. Sınır Koşulları ve Tutarlı Yük Dağıtımı
-- **Mesnetler**:
-  - **Tam Ankastre (Fixed)**: 3 serbestlik kilitli ($u_x = 0, u_y = 0, u_z = 0$).
-  - **Seçmeli Serbestlik**: $u_x, u_y, u_z$ bileşenleri bağımsız kilitlenebilir.
-  - **Kayıcı Mesnet** ve **Simetri Mesnedi**.
-  - **Serbestlik Eliminasyonu (DOF Partitioning)**: Ceza yöntemi yerine serbestlik derecesi eliminasyonu uygulanır. Matris simetrisi ve pozitif tanımlılığı (SPD) korunur.
-- **Yükler**:
-  - **Yüzeye Toplam Kuvvet Vektörü (N)**: $F_x, F_y, F_z$ vektör yükü yüzey alanına göre tutarlı düğüm yüklerine dönüştürülür.
-  - **Yüzeye Basınç (MPa)**: Yüzey normali doğrultusunda içe doğru etkiyen basınç integrali.
-  - **Yerçekimi**: Standart $g = -9810\text{ mm/s}^2$ kütlesel yükleme.
+Mesh Quality Metrics:
 
-### 1.4. Yüksek Başarımlı Çözücü ve Çok Katmanlı Yakınsama
-- **Vektörel Montaj**: NumPy tensör işlemleriyle tüm eleman rijitlik matrisleri hesaplanır ve SciPy `coo_matrix` -> `csr_matrix` ile saniyeler içinde monte edilir.
-- **Doğrudan Çözücü**: SciPy Sparse Direct Solver (`spsolve` / Cholesky).
-- **Önkoşullandırılmış Eşlenik Gradyan (PCG)**: Jacobi ve ILU önkoşullayıcı, her adımda log-ölçek rezidü takibi.
-- **h-Uyarlamalı (Adaptive) Mesh Döngüsü**:
-  - Zienkiewicz-Zhu (ZZ) süperyakınsak gerilme düzeltme hata tahmini ($\|e\|_e$).
-  - Hedef hata toleransı (varsayılan $\%2.0$) sağlanana kadar yüksek hatalı bölgeleri incelterek yeniden çözme.
-- **Gerilme Tekilliği (Singularity) Mühendislik Tespiti**:
-  - Keskin iç köşelerde veya noktasal mesnet kenarlarında maksimum gerilmenin sınırsız artışını algılar.
-  - Deplasman ve enerji yakınsadığında kullanıcıya uyarı penceresi sunar; değerlendirme için tekillikten bağımsız $\%95$ persentil gerilmeyi gösterir.
+Node and element counts
+SICN (Signed Inverted Condition Number): Element distortion metric ranging from [-1, 1]
+Aspect Ratio
+Quality status badge ("Excellent", "Good", "Acceptable", "Poor") and warnings for distorted elements.
 
-### 1.5. Sonuç Görselleştirme ve Raporlama
-- **Sonuç Alanları**: von Mises gerilmesi, asal gerilmeler ($S_1, S_3$), deplasman ($U_{\text{mag}}, U_x, U_y, U_z$), emniyet katsayısı ($S_y / \sigma_{vM}$).
-- **Deformasyon Ölçekleyici**: $0\times$ (orijinal) ile $100\times$ büyütme slider'ı.
-- **Kesit Düzlemi (Clipping)**: X, Y, Z eksenleri boyunca modeli keserek iç gerilmeleri görme.
-- **Prob (Sorgu)**: 3B model üzerinde tıklanan düğümün tam koordinat, gerilme ve deplasman değerini sorgulama.
-- **Statik Denge Kontrolü**: Uygulanan yükler ile toplam reaksiyon kuvvetleri otomatik karşılaştırılır ($\text{Hata} < \%0.1$).
-- **Dışa Aktarma**:
-  - Kendine yeten, gömülü CSS içeren modern **HTML / PDF Raporu**.
-  - Tüm düğüm sonuçlarını içeren **CSV Dökümü**.
-  - ParaView için tam 3B **VTU (.vtu)** görselleştirme dosyası.
+Non-Blocking User Interface: Mesh generation runs in a background thread (QThread) with a progress bar and cancellation support.
 
----
+1.3. Boundary Conditions and Consistent Load Distribution
 
-## 2. Doğrulama ve Analitik Test Sonuçları (Doğrulama Özeti)
+Supports and Constraints:
 
-Yazılımın doğruluğu analitik mekanik çözümleriyle otomatik test edilmiş ve tüm kabul kriterleri sağlanmıştır:
+Fully Fixed (Fixed): All 3 degrees of freedom constrained ($u_x = 0, u_y = 0, u_z = 0$).
+Selective Degrees of Freedom: The $u_x, u_y, u_z$ components can be constrained independently.
+Roller Support and Symmetry Boundary Condition.
+Degree-of-Freedom Elimination (DOF Partitioning): Degree-of-freedom elimination is applied instead of the penalty method. Matrix symmetry and positive definiteness (SPD) are preserved.
 
-| Test Senaryosu | Analitik Teori | FEM Çözümü | Hata Yüzdesi | Kabul Eşiği | Durum |
-|---|---|---|---|---|---|
-| **Irons Patch Testi** | Lineer deplasman / Sabit gerilme | $u_{\text{FEM}} = u_{\text{analitik}}$ | **$0.00\%$** ($10^{-17}$ mm) | $< 10^{-6}$ | **GEÇTİ (Mükemmel)** |
-| **Düzgün Çekme Çubuğu** | $\delta = \frac{FL}{AE} = 0.047619$ mm | $\delta_{\text{FEM}} = 0.047642$ mm | **$0.05\%$** | $< 1.5\%$ | **GEÇTİ** |
-| | $\sigma = \frac{F}{A} = 100.00$ MPa | $\sigma_{\text{FEM}} = 100.00$ MPa | **$0.00\%$** | $< 1.0\%$ | **GEÇTİ** |
-| **Ankastre Konsol Kiriş** | $\delta_{\text{Timoshenko}} = 3.8392$ mm | $\delta_{\text{Kaba}} = 3.7960$ mm | $1.13\%$ | - | **Yakınsıyor** |
-| | $\delta_{\text{Timoshenko}} = 3.8392$ mm | $\delta_{\text{Orta}} = 3.8130$ mm | $0.68\%$ | - | **Yakınsıyor** |
-| | $\delta_{\text{Timoshenko}} = 3.8392$ mm | $\delta_{\text{İnce}} = 3.8193$ mm | **$0.52\%$** | $< 2.0\%$ | **GEÇTİ** |
-| **Statik Denge Kontrolü** | $\sum \mathbf{R} + \sum \mathbf{F} = 0$ | $R_{\text{rezidü}} \approx 10^{-8}$ N | **$0.000000\%$** | $< 0.1\%$ | **GEÇTİ** |
+Loads:
 
----
+Total Force Vector Applied to a Surface (N): The $F_x, F_y, F_z$ vector load is converted into consistent nodal loads based on the surface area.
+Surface Pressure (MPa): Pressure integral acting inward along the surface normal direction.
+Gravity: Standard $g = -9810\text{ mm/s}^2$ body force loading.
+1.4. High-Performance Solver and Multi-Level Convergence
 
-## 3. Çalıştırma Talimatları
+Vectorized Assembly: All element stiffness matrices are calculated using NumPy tensor operations and assembled within seconds using SciPy coo_matrix -> csr_matrix.
 
-### 3.1. Bağımsız Çalıştırılabilir .exe Dağıtımı (Önerilen)
-Yazılım tek bir klasör altında paketlenmiştir. Herhangi bir Python kurulumuna veya internet bağlantısına gerek yoktur:
-1. `dist/OpenFEA/` klasörüne gidin.
-2. `OpenFEA.exe` dosyasına çift tıklayarak çalıştırın.
-3. Sol panelden `📁 STEP Dosyası Aç` butonuna basarak örnek modellerden birini (örneğin `dist/OpenFEA/sample_models/cantilever_beam.step`) seçip analize başlayın.
+Direct Solver: SciPy Sparse Direct Solver (spsolve / Cholesky).
 
-### 3.2. Kaynak Koddan Çalıştırma
-```powershell
-# Sanal ortamı aktive edin
+Preconditioned Conjugate Gradient (PCG): Jacobi and ILU preconditioners, with logarithmic-scale residual tracking at each iteration.
+
+h-Adaptive Mesh Refinement Loop:
+
+Zienkiewicz-Zhu (ZZ) superconvergent stress recovery error estimator ($|e|_e$).
+High-error regions are refined and the analysis is repeated until the target error tolerance (default $%2.0$) is satisfied.
+
+Engineering Detection of Stress Singularities:
+
+Detects unbounded increases in maximum stress at sharp reentrant corners or point-support boundaries.
+When displacement and energy converge, a warning dialog is displayed, and the singularity-independent 95th-percentile stress is provided for engineering evaluation.
+1.5. Results Visualization and Reporting
+
+Result Fields: von Mises stress, principal stresses ($S_1, S_3$), displacement ($U_{\text{mag}}, U_x, U_y, U_z$), and factor of safety ($S_y / \sigma_{vM}$).
+
+Deformation Scale Control: Slider ranging from $0\times$ (original geometry) to $100\times$ magnification.
+
+Section Plane (Clipping): Cut the model along the X, Y, and Z axes to visualize internal stresses.
+
+Probe (Query): Query the exact coordinates, stress, and displacement values of a selected node by clicking on the 3D model.
+
+Static Equilibrium Check: Applied loads and total reaction forces are automatically compared ($\text{Error} < %0.1$).
+
+Export Options:
+
+Self-contained, modern HTML / PDF Reports with embedded CSS.
+CSV Export containing all nodal results.
+Full 3D VTU (.vtu) visualization files for ParaView.
+2. Verification and Analytical Test Results (Validation Summary)
+
+The software's accuracy has been automatically tested against analytical mechanics solutions, and all acceptance criteria have been satisfied:
+
+Test Scenario	Analytical Theory	FEM Solution	Error Percentage	Acceptance Threshold	Status
+Irons Patch Test	Linear displacement / Constant stress	$u_{\text{FEM}} = u_{\text{analytical}}$	$0.00%$ ($10^{-17}$ mm)	$< 10^{-6}$	PASSED (Excellent)
+Uniform Tensile Bar	$\delta = \frac{FL}{AE} = 0.047619$ mm	$\delta_{\text{FEM}} = 0.047642$ mm	$0.05%$	$< 1.5%$	PASSED
+	$\sigma = \frac{F}{A} = 100.00$ MPa	$\sigma_{\text{FEM}} = 100.00$ MPa	$0.00%$	$< 1.0%$	PASSED
+Fixed Cantilever Beam	$\delta_{\text{Timoshenko}} = 3.8392$ mm	$\delta_{\text{Coarse}} = 3.7960$ mm	$1.13%$	-	Converging
+	$\delta_{\text{Timoshenko}} = 3.8392$ mm	$\delta_{\text{Medium}} = 3.8130$ mm	$0.68%$	-	Converging
+	$\delta_{\text{Timoshenko}} = 3.8392$ mm	$\delta_{\text{Fine}} = 3.8193$ mm	$0.52%$	$< 2.0%$	PASSED
+Static Equilibrium Check	$\sum \mathbf{R} + \sum \mathbf{F} = 0$	$R_{\text{residual}} \approx 10^{-8}$ N	$0.000000%$	$< 0.1%$	PASSED
+3. Execution Instructions
+3.1. Standalone .exe Distribution (Recommended)
+
+The software is packaged in a single directory. No Python installation or internet connection is required:
+
+Navigate to the dist/OpenFEA/ directory.
+Double-click OpenFEA.exe to launch the application.
+Click the 📁 Open STEP File button in the left panel, select one of the sample models (for example, dist/OpenFEA/sample_models/cantilever_beam.step), and begin the analysis.
+
+3.2. Running from Source Code
+```Powershell
+# Activate the virtual environment
 ..\venv\Scripts\Activate.ps1
 
-# Test paketini çalıştırın
+# Run the test suite
 python tests/run_all_tests.py
 
-# Arayüzü başlatın
+# Launch the user interface
 python app/main.py
 ```
 
----
+4. Unit System
 
-## 4. Birim Sistemi
-Program boyunca tutarlı SI-mühendislik birim seti kullanılmaktadır:
-- **Uzunluk**: milimetre ($mm$)
-- **Kuvvet**: Newton ($N$)
-- **Gerilme / Elastisite**: Megapaskal ($MPa = N/mm^2$)
-- **Kütle / Özkütle**: ton ($ton$) / ton/mm³ ($1\text{ ton/mm}^3 = 10^9\text{ kg/m}^3$)
-- **Yerçekimi İvmesi**: $9810\text{ mm/s}^2$ ($9.81\text{ m/s}^2$)
+A consistent SI-based engineering unit system is used throughout the application:
+
+Length: millimeters ($mm$)
+Force: Newtons ($N$)
+Stress / Elastic Modulus: Megapascals ($MPa = N/mm^2$)
+Mass / Density: metric tons ($ton$) / metric tons per cubic millimeter ($ton/mm^3$), where $1\text{ ton/mm}^3 = 10^9\text{ kg/m}^3$
+Gravitational Acceleration: $9810\text{ mm/s}^2$ ($9.81\text{ m/s}^2$)
